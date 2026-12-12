@@ -1,0 +1,4 @@
+{ "name": "charles", "main": "src/worker.js", "compatibility_date": "2026-11-01",
+ "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+ "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+ "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.svg"], "fallthrough": true }, { "type": "Data", "globs": ["**/*.png"], "fallthrough": true }] }

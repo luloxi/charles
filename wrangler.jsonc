@@ -1,0 +1,15 @@
+{
+  "name": "charles",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "charles.lulox.com.ar", "custom_domain": true }],
+  "ai": { "binding": "AI" },
+  "vectorize": [{ "binding": "VECTORS", "index_name": "charles" }],
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html", "**/*.svg"] },
+    { "type": "Data", "globs": ["**/*.png"], "fallthrough": true }
+  ]
+}
