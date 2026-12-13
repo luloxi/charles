@@ -145,6 +145,10 @@ const STATIC = {
 
 export default {
   async fetch(req, env, ctx) {
+    if (req.method === "HEAD") {
+      const res = await this.fetch(new Request(req, { method: "GET" }), env, ctx);
+      return new Response(null, { status: res.status, statusText: res.statusText, headers: res.headers });
+    }
     const url = new URL(req.url);
     const p = url.pathname;
     try {
