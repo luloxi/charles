@@ -80,30 +80,55 @@ export function buildSources(matches, { limit = 6, perVideo = 2 } = {}) {
   return out;
 }
 
-export function buildPrompt(question, sources, lang) {
+export function buildPrompt(question, sources, lang, name = "Charles Hoskinson", history = []) {
   const ctx = sources.map((s) => "[" + s.n + "] " + s.title + " (" + (s.date || "") + ", " + s.time + ")\n" + s.text).join("\n\n");
   const language = lang === "es" ? "Spanish (Argentina, neutral)" : "English";
+  const first = name.split(" ")[0];
+  const past = cleanHistory(history).map((m) => ({ role: m.role, content: m.content }));
   return [
     {
       role: "system",
       content:
-        "You are a search assistant over transcripts of Charles Hoskinson's public videos. You are not Charles and never speak as him. " +
+        "You are a search assistant over transcripts of " + name + "'s public videos. You are not " + first + " and never speak as him. " +
         "Answer ONLY with what the numbered excerpts say. Cite every claim with [n]. " +
         "If the excerpts do not answer the question, say plainly that the transcripts don't cover it and stop. " +
-        "Be brief: 2 to 5 sentences. Answer in " + language + ". Excerpts are auto-captions and may have typos.",
+        "Be brief: 2 to 5 sentences. Answer in " + language + ". Excerpts are auto-captions and may have typos. " +
+        "Earlier turns are context only: cite only the excerpts of this turn.",
     },
+    ...past,
     { role: "user", content: "Excerpts:\n\n" + ctx + "\n\nQuestion: " + question },
   ];
 }
 
+// Short context window: last 4 turns, trimmed, citations stripped so old [n] never point at new sources.
+export function cleanHistory(history, { turns = 4, chars = 500 } = {}) {
+  if (!Array.isArray(history)) return [];
+  return history
+    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-turns)
+    .map((m) => ({ role: m.role, content: m.content.replace(/\[\d+(?:\s*,\s*\d+)*\]/g, "").replace(/\s+/g, " ").trim().slice(0, chars) }));
+}
+
+// Follow-ups like "and Bitcoin?" need the previous question to retrieve well.
+export function retrievalQuery(history, q) {
+  const prev = cleanHistory(history).filter((m) => m.role === "user").at(-1);
+  return prev && q.split(/\s+/).length < 6 ? (prev.content.slice(0, 200) + " " + q).trim() : q;
+}
+
+export const EXEMPT_EMAILS = ["lucianoolivabianco@gmail.com"];
+export const GOOGLE_CLIENT_ID = "106402432160-i1q0lfebt170j48q29gtdn3irlk82j3u.apps.googleusercontent.com";
+export const OPENROUTER_MODEL = "google/gemma-4-31b-it:free";
+
+export const keepCharacter = (rows, slug) => rows.filter((r) => (r.character || "charles") === slug);
+
 export const dayKey = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 
 // Decide one quota take. state: {count, ipCount, neurons}
-export function quotaDecision(kind, state, limits = LIMITS) {
+export function quotaDecision(kind, state, limits = LIMITS, exempt = false) {
   const ask = kind === "ask";
   if (state.neurons >= limits.neuronBudget && ask) return { ok: false, reason: "global" };
   if (state.count >= (ask ? limits.askPerDay : limits.searchPerDay)) return { ok: false, reason: "global" };
-  if (state.ipCount >= (ask ? limits.askPerIp : limits.searchPerIp)) return { ok: false, reason: "ip" };
+  if (!exempt && state.ipCount >= (ask ? limits.askPerIp : limits.searchPerIp)) return { ok: false, reason: "ip" };
   return { ok: true };
 }
 

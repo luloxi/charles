@@ -4,3 +4,4 @@ dist
 data
 .dev.vars
 .ingest_key
+.session_secret

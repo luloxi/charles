@@ -9,7 +9,7 @@
   "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
   "rules": [
-    { "type": "Text", "globs": ["**/*.html", "**/*.svg"] },
+    { "type": "Text", "globs": ["**/*.html", "**/*.svg", "**/client/*.js"], "fallthrough": true },
     { "type": "Data", "globs": ["**/*.png"], "fallthrough": true }
   ]
 }
